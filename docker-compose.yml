@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    networks:
+      - fab-network
+
+  go-mqtt-gateway:
+    build: ./go-mqtt-gateway
+    environment:
+      - MQTT_BROKER=tcp://mqtt-broker:1883
+      - STREAMER_URL=http://data-streamer:8080
+    depends_on:
+      - mqtt-broker
+      - data-streamer
+    networks:
+      - fab-network
+
+  data-streamer:
+    build: ./data-streamer
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+    networks:
+      - fab-network
+
+networks:
+  fab-network:
+    driver: bridge
